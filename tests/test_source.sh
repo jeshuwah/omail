@@ -33,6 +33,17 @@ if grep -nE ':\s*"(red|blue|green|white|black|yellow|orange|purple|gray|grey)"' 
   fail "named display colour in QML: use Color.* instead"
 fi
 
+# App.qml is the palette boundary for every view. Qualify the Commons singleton
+# explicitly or QML can resolve its bindings as undefined, leaving the window
+# black and the rest of its theme colours unset.
+grep -q '^import qs.Commons as Commons$' App.qml || fail "App.qml must import the Commons namespace for theme colors"
+for role in foreground background accent urgent; do
+  grep -q "readonly property color $role: Commons.Color.$role" App.qml || fail "App.qml must read Commons.Color.$role explicitly"
+done
+grep -q 'readonly property color popupBackground: Commons.Color.popups.background' App.qml || fail "App.qml must read the popup background from Commons.Color"
+grep -q 'readonly property color popupBorder: Commons.Color.popups.border' App.qml || fail "App.qml must read the popup border from Commons.Color"
+grep -q 'readonly property color danger: Commons.Color.urgent' App.qml || fail "App.qml must read the danger role from Commons.Color"
+
 # 2. The JS libraries are read by the QML engine, which does not accept ES6.
 #    tests/ is node-only and exempt.
 for file in "${JS_FILES[@]}"; do
